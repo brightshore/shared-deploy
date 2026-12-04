@@ -1,0 +1,50 @@
+name: Doppler secrets
+description: >-
+  Sign in to Doppler with this job's GitHub OIDC token (or a service token)
+  and hand the named secrets of one config to later steps as masked step
+  outputs, one per name. An OIDC sign-in needs `permissions: id-token: write`.
+inputs:
+  identity:
+    description: >-
+      The Doppler service account identity's ID (a UUID; not a secret). Each
+      identity trusts one GitHub subject and reaches one Doppler environment.
+      Required unless service-token is given.
+    required: false
+  service-token:
+    description: >-
+      A Doppler service token (dp.st.…) scoped to the one config, instead of
+      an OIDC sign-in, for a config no identity should reach.
+    required: false
+  project:
+    description: The app's Doppler project. No default; the action serves every app.
+    required: true
+  config:
+    description: The Doppler config to read, e.g. ci or production_deploy.
+    required: true
+  secrets:
+    description: >-
+      The secrets to read, separated by spaces or new lines. Each becomes an
+      output of the same name; a missing or empty one fails the step, naming
+      it, unless allow-missing.
+    required: true
+  allow-missing:
+    description: >-
+      'true' makes a secret the config has no value for an empty output
+      instead of a failure, for settings the job can do without.
+    required: false
+    default: 'false'
+  expose-token:
+    description: >-
+      'true' also sets the `token` output: the short-lived Doppler API token,
+      for a later step that writes to the identity's environment.
+    required: false
+    default: 'false'
+# Each name in `secrets` is also an output of that name. They are not listed
+# here because every app reads different ones: a JavaScript action may set
+# outputs it does not declare, and a workflow reads them the same way.
+outputs:
+  token:
+    description: The short-lived Doppler API token, with expose-token only.
+runs:
+  using: node24
+  main: index.mjs

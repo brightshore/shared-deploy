@@ -1,0 +1,36 @@
+# The kit's own tests: the Railway deploy against a fake Railway, the Doppler
+# start wrapper against a fake doppler, the CLI pin against a fake curl and
+# wget, and the Doppler action against a fake Doppler and GitHub. No secrets,
+# no network beyond the checkout. Actions are pinned to a commit SHA.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: the Railway deploy
+        run: node --test 'railway/*.test.mjs'
+      - name: the Doppler start wrapper
+        run: python3 doppler/doppler_run_test.py
+      - name: the Doppler CLI pin
+        run: python3 doppler/install_cli_test.py
+      - name: the Doppler action
+        run: node --test actions/doppler/index.test.mjs
+      - name: the shell scripts are POSIX sh
+        run: shellcheck -s sh doppler/doppler-run.sh doppler/install-cli.sh
